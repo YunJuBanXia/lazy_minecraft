@@ -194,7 +194,7 @@ const visibleFeatures = computed(() => {
       >
         <!-- 移动端通过 order 重排: 第一行为标题与右对齐的导航控件, 第二行为版本选择与撑满剩余宽度的搜索框 -->
         <h1
-          class="text-lg font-bold whitespace-nowrap text-zinc-900 max-md:order-1 dark:text-white"
+          class="text-lg font-bold whitespace-nowrap text-zinc-900 max-md:order-1 max-[22.5rem]:text-[15px]/7 dark:text-white"
         >
           Lazy Minecraft
         </h1>
