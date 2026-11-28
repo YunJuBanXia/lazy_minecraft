@@ -169,6 +169,10 @@ a[href] {
   padding: 0 12px;
   color: var(--nav-text-1);
   transition: color 0.25s;
+
+  @variant max-sm {
+    padding-left: 4px;
+  }
 }
 
 /* 菜单上方的内边距充当按钮与菜单之间的悬停桥, 避免鼠标移入菜单时丢失 :hover */

@@ -190,9 +190,12 @@ const visibleFeatures = computed(() => {
   <div class="min-h-screen">
     <header class="ui-header sticky top-0 z-30 border-b backdrop-blur">
       <div
-        class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3"
+        class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 max-md:gap-y-0 max-sm:gap-x-2"
       >
-        <h1 class="text-lg font-bold text-zinc-900 dark:text-white">
+        <!-- 移动端通过 order 重排: 第一行为标题与右对齐的导航控件, 第二行为版本选择与撑满剩余宽度的搜索框 -->
+        <h1
+          class="text-lg font-bold whitespace-nowrap text-zinc-900 max-md:order-1 dark:text-white"
+        >
           Lazy Minecraft
         </h1>
         <input
@@ -201,10 +204,10 @@ const visibleFeatures = computed(() => {
           :placeholder="
             lang === 'zh' ? '搜索物品名称或 ID...' : 'Search items or IDs...'
           "
-          class="ui-control min-w-48 flex-1 rounded border px-3 py-1.5 text-sm outline-none focus:border-sky-300"
+          class="ui-control min-w-48 flex-1 rounded border px-3 py-1.5 text-sm outline-none focus:border-sky-300 max-md:order-5 max-md:mt-3 max-md:min-w-0"
         />
         <div
-          class="flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-300"
+          class="flex items-center gap-1.5 text-sm whitespace-nowrap text-zinc-600 max-md:order-4 max-md:mt-3 dark:text-zinc-300"
         >
           <!-- 不使用 label 包裹, 否则悬停在文字上会触发下拉框的 :hover -->
           <span>{{ lang === "zh" ? "版本" : "Version" }}</span>
@@ -222,13 +225,14 @@ const visibleFeatures = computed(() => {
             </option>
           </select>
         </div>
-        <div class="nav-extras">
+        <div class="nav-extras max-md:order-2 max-md:ml-auto">
           <LangSwitch v-model="lang" />
-          <span class="nav-divider ml-2 mr-4"></span>
+          <span class="nav-divider ml-2 mr-4 max-sm:mr-2"></span>
           <ThemeToggle :lang="lang" />
-          <span class="nav-divider ml-4 mr-2"></span>
+          <span class="nav-divider ml-4 mr-2 max-sm:ml-2"></span>
           <GithubLink />
         </div>
+        <div class="hidden basis-full max-md:order-3 max-md:block"></div>
       </div>
     </header>
 
