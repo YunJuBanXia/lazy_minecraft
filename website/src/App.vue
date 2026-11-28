@@ -17,6 +17,7 @@ import type {
 } from "../shared/types";
 import FeatureCard from "./components/FeatureCard.vue";
 import GithubLink from "./components/GithubLink.vue";
+import LangSwitch from "./components/LangSwitch.vue";
 import RecipeCard from "./components/RecipeCard.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { usePage, type Page } from "./composables/page";
@@ -221,14 +222,13 @@ const visibleFeatures = computed(() => {
             </option>
           </select>
         </div>
-        <button
-          class="ui-button rounded border px-3 py-1.5 text-sm hover:border-sky-300"
-          @click="lang = lang === 'zh' ? 'en' : 'zh'"
-        >
-          {{ lang === "zh" ? "中文" : "English" }}
-        </button>
-        <ThemeToggle :lang="lang" />
-        <GithubLink />
+        <div class="nav-extras">
+          <LangSwitch v-model="lang" />
+          <span class="nav-divider ml-2 mr-4"></span>
+          <ThemeToggle :lang="lang" />
+          <span class="nav-divider ml-4 mr-2"></span>
+          <GithubLink />
+        </div>
       </div>
     </header>
 
