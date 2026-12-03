@@ -17,6 +17,8 @@ export interface ElementSpec {
     angle: number;
     rescale?: boolean;
   };
+  /** 列主序的 4x4 矩阵, 以像素为单位, 在 rotation 之后应用 */
+  matrix?: number[];
   faces: Partial<
     Record<"down" | "up" | "north" | "south" | "west" | "east", FaceSpec>
   >;

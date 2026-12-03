@@ -229,6 +229,10 @@ export async function renderModel(
           p.add(origin);
         }
       }
+      if (element.matrix) {
+        const matrix = new THREE.Matrix4().fromArray(element.matrix);
+        for (const p of positions) p.applyMatrix4(matrix);
+      }
 
       const normal = new THREE.Vector3()
         .subVectors(positions[1], positions[0])

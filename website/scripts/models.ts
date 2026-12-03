@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ElementSpec, GuiTransform, IconSpec, Vec3 } from "../shared/icon";
+import { Matrix4 } from "three";
+import type { ElementSpec, GuiTransform, IconSpec } from "../shared/icon";
 import { resolveAlias } from "./aliases";
+import { COPPER_GOLEM_POSES } from "./copper-golem";
+import { entityElement, entityElements, type EntityBox } from "./entity";
 import { assetsDir } from "./paths";
 
 const strip = (id: string) => id.replace(/^minecraft:/, "");
@@ -216,15 +219,17 @@ function planFromModel(modelId: string, tints: number[]): IconSpec | undefined {
   return undefined;
 }
 
-/** 找到物品定义中指定类型的专用模型使用的实体贴图名 */
-function findSpecialTexture(node: any, type: string): string | undefined {
+/** 找到物品定义中箱子专用模型使用的实体贴图名 */
+function findChestTexture(node: any): string | undefined {
   if (!node) return undefined;
-  if (node.type === "minecraft:special" && node.model?.type === type) {
+  if (
+    node.type === "minecraft:special" &&
+    node.model?.type === "minecraft:chest"
+  ) {
     return strip(node.model.texture);
   }
-  return findSpecialTexture(
+  return findChestTexture(
     node.model ?? node.fallback ?? node.on_false ?? node.cases?.[0]?.model,
-    type,
   );
 }
 
@@ -239,132 +244,64 @@ function templateGui(modelId: string): GuiTransform {
     : DEFAULT_GUI;
 }
 
-// 实体贴图为 64x64, 面的 UV 以 16 为基准缩放
-const ENTITY_UV_SCALE = 16 / 64;
-
-const entityUv = (x1: number, y1: number, x2: number, y2: number) =>
-  [x1, y1, x2, y2].map((n) => n * ENTITY_UV_SCALE) as [
-    number,
-    number,
-    number,
-    number,
-  ];
-
-/** 箱子在原版由实体渲染器绘制, 这里按其模型结构还原为带 UV 的立方体 */
-function chestBox(
-  from: Vec3,
-  to: Vec3,
-  [u, v]: [number, number],
-  [w, h, d]: Vec3,
-  texture: string,
-): ElementSpec {
-  const face = (x1: number, y1: number, x2: number, y2: number) => ({
-    texture,
-    uv: entityUv(x1, y1, x2, y2),
-  });
-  const side = v + d;
-  // 箱子模型的 y 轴向上, 而实体贴图按 y 轴向下展开, 因此侧面的 UV 是颠倒的
-  return {
-    from,
-    to,
-    faces: {
-      up: face(u + d + w, v + d, u + d + 2 * w, v),
-      down: face(u + d, v, u + d + w, v + d),
-      south: face(u + 2 * d + 2 * w, side + h, u + 2 * d + w, side),
-      west: face(u + d, side + h, u, side),
-      north: face(u + d + w, side + h, u + d, side),
-      east: face(u + 2 * d + w, side + h, u + d + w, side),
-    },
-  };
-}
+const CHEST_BOXES: EntityBox[] = [
+  { origin: [1, 0, 1], size: [14, 10, 14], uv: [0, 19] },
+  { origin: [1, 9, 1], size: [14, 5, 14], uv: [0, 0] },
+  { origin: [7, 7, 15], size: [2, 4, 1], uv: [0, 0] },
+];
 
 function planChest(name: string): IconSpec | undefined {
   const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
-  const texture = findSpecialTexture(definition?.model, "minecraft:chest");
+  const texture = findChestTexture(definition?.model);
   if (!texture || !fs.existsSync(textureFile(`entity/chest/${texture}`))) {
     return undefined;
   }
   const entity = `entity/chest/${texture}`;
   return {
     kind: "model",
-    elements: [
-      chestBox([1, 0, 1], [15, 10, 15], [0, 19], [14, 10, 14], entity),
-      chestBox([1, 9, 1], [15, 14, 15], [0, 0], [14, 5, 14], entity),
-      chestBox([7, 7, 15], [9, 11, 16], [0, 0], [2, 4, 1], entity),
-    ],
+    elements: CHEST_BOXES.map((box) => entityElement(box, entity)),
     gui: templateGui("item/template_chest"),
     flatLight: false,
     tints: [],
   };
 }
 
-interface GolemBox {
-  /** 站立姿态下相对模型原点的坐标, 原点在脚底, y 轴向下 */
-  origin: Vec3;
-  size: Vec3;
-  uv: [number, number];
-  /** 各面向外扩张的距离, 用于避免重叠面闪烁 */
-  inflate?: number;
-}
+// 原版绘制铜傀儡像物品时的变换, 模型保持倒置, 由 template_copper_golem_statue 的 display 变换翻正
+const COPPER_GOLEM_ROOT = new Matrix4()
+  .makeTranslation(8, 24, 8)
+  .multiply(new Matrix4().makeRotationY(Math.PI));
 
-const COPPER_GOLEM_BOXES: GolemBox[] = [
-  { origin: [-4, -11, -3], size: [8, 6, 6], uv: [0, 15] },
-  { origin: [-4, -16, -5], size: [8, 5, 10], uv: [0, 0], inflate: 0.015 },
-  { origin: [-1, -13, -6], size: [2, 3, 2], uv: [56, 0] },
-  { origin: [-1, -20, -1], size: [2, 4, 2], uv: [37, 8], inflate: -0.015 },
-  { origin: [-2, -24, -2], size: [4, 4, 4], uv: [37, 0], inflate: -0.015 },
-  { origin: [-7, -12, -2], size: [3, 10, 4], uv: [36, 16] },
-  { origin: [4, -12, -2], size: [3, 10, 4], uv: [50, 16] },
-  { origin: [-4, -5, -2], size: [4, 5, 4], uv: [0, 27] },
-  { origin: [0, -5, -2], size: [4, 5, 4], uv: [16, 27] },
-];
-
-/**
- * 原版绘制该物品时只将模型绕 y 轴旋转 180 度并平移 (8, 24, 8), 模型保持倒置,
- * 由 template_copper_golem_statue 的 display 变换翻正, 因此各面的 UV 也是颠倒的
- */
-function golemElement(
-  { origin: [x, y, z], size: [w, h, d], uv: [u, v], inflate = 0 }: GolemBox,
-  texture: string,
-): ElementSpec {
-  const face = (x1: number, y1: number, x2: number, y2: number) => ({
-    texture,
-    uv: entityUv(x1, y1, x2, y2),
+/** 按物品定义中的顺序返回各姿势的图标, 第一项为未指定姿势时的外观 */
+function planCopperGolemStatue(
+  name: string,
+): { pose: string; spec: IconSpec }[] {
+  const root = readJson(path.join(assetsDir, "items", `${name}.json`))?.model;
+  const nodes = [
+    root?.fallback,
+    ...(root?.cases ?? []).map((c: any) => c.model),
+  ];
+  return nodes.flatMap((node) => {
+    if (node?.model?.type !== "minecraft:copper_golem_statue") return [];
+    const { pose, texture: file } = node.model;
+    const parts = COPPER_GOLEM_POSES[pose];
+    const texture = strip(file).replace(/^textures\/|\.png$/g, "");
+    if (!parts || !fs.existsSync(textureFile(texture))) return [];
+    return {
+      pose,
+      spec: {
+        kind: "model",
+        elements: entityElements(parts, texture, COPPER_GOLEM_ROOT),
+        gui: templateGui("item/template_copper_golem_statue"),
+        flatLight: false,
+        tints: [],
+      },
+    };
   });
-  const side = v + d;
-  return {
-    from: [8 - x - w - inflate, 24 + y - inflate, 8 - z - d - inflate],
-    to: [8 - x + inflate, 24 + y + h + inflate, 8 - z + inflate],
-    faces: {
-      up: face(u + d + 2 * w, v, u + d + w, v + d),
-      down: face(u + d + w, v + d, u + d, v),
-      south: face(u + d + w, side + h, u + d, side),
-      west: face(u + 2 * d + w, side + h, u + d + w, side),
-      north: face(u + 2 * d + 2 * w, side + h, u + 2 * d + w, side),
-      east: face(u + d, side + h, u, side),
-    },
-  };
-}
-
-function planCopperGolemStatue(name: string): IconSpec | undefined {
-  const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
-  const texture = findSpecialTexture(
-    definition?.model,
-    "minecraft:copper_golem_statue",
-  )?.replace(/^textures\/|\.png$/g, "");
-  if (!texture || !fs.existsSync(textureFile(texture))) return undefined;
-  return {
-    kind: "model",
-    elements: COPPER_GOLEM_BOXES.map((box) => golemElement(box, texture)),
-    gui: templateGui("item/template_copper_golem_statue"),
-    flatLight: false,
-    tints: [],
-  };
 }
 
 export function planIcon(itemId: string): IconSpec | undefined {
   const name = strip(resolveAlias(itemId));
-  const special = planChest(name) ?? planCopperGolemStatue(name);
+  const special = planChest(name) ?? planCopperGolemStatue(name)[0]?.spec;
   if (special) return special;
   const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
   const ref = pickModel(definition?.model);
