@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:weathered_lightning_rod",
+    "minecraft:weathered_lightning_rod",
+    "minecraft:weathered_lightning_rod",
+    "minecraft:weathered_lightning_rod",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_weathered_lightning_rod",
+    "count": 4
+  }
+}

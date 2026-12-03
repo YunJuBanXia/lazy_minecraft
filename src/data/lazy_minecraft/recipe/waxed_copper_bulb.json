@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "minecraft:copper_bulb",
+    "minecraft:copper_bulb",
+    "minecraft:copper_bulb",
+    "minecraft:copper_bulb",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_copper_bulb",
+    "count": 4
+  }
+}

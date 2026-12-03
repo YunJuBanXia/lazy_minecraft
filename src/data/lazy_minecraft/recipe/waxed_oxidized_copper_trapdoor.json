@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "minecraft:oxidized_copper_trapdoor",
+    "minecraft:oxidized_copper_trapdoor",
+    "minecraft:oxidized_copper_trapdoor",
+    "minecraft:oxidized_copper_trapdoor",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_oxidized_copper_trapdoor",
+    "count": 4
+  }
+}

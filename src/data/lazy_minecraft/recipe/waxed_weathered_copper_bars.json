@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:weathered_copper_bars",
+    "minecraft:weathered_copper_bars",
+    "minecraft:weathered_copper_bars",
+    "minecraft:weathered_copper_bars",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_weathered_copper_bars",
+    "count": 4
+  }
+}

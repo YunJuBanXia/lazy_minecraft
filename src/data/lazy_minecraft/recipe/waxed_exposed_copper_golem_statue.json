@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:exposed_copper_golem_statue",
+    "minecraft:exposed_copper_golem_statue",
+    "minecraft:exposed_copper_golem_statue",
+    "minecraft:exposed_copper_golem_statue",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_exposed_copper_golem_statue",
+    "count": 4
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:oxidized_copper_grate",
+    "minecraft:oxidized_copper_grate",
+    "minecraft:oxidized_copper_grate",
+    "minecraft:oxidized_copper_grate",
+    "minecraft:honeycomb_block"
+  ],
+  "result": {
+    "id": "minecraft:waxed_oxidized_copper_grate",
+    "count": 4
+  }
+}
