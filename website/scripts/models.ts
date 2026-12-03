@@ -241,7 +241,6 @@ function templateGui(modelId: string): GuiTransform {
 
 // 实体贴图为 64x64, 面的 UV 以 16 为基准缩放
 const ENTITY_UV_SCALE = 16 / 64;
-const CHEST_TOP_ROTATION = 180;
 
 const entityUv = (x1: number, y1: number, x2: number, y2: number) =>
   [x1, y1, x2, y2].map((n) => n * ENTITY_UV_SCALE) as [
@@ -259,25 +258,22 @@ function chestBox(
   [w, h, d]: Vec3,
   texture: string,
 ): ElementSpec {
-  const face = (uv: [number, number, number, number], rotation?: number) => ({
+  const face = (x1: number, y1: number, x2: number, y2: number) => ({
     texture,
-    uv,
-    rotation,
+    uv: entityUv(x1, y1, x2, y2),
   });
-  // 实体模型的 y 轴向下, 因此贴图中的 down 区域对应世界中的顶面
+  const side = v + d;
+  // 箱子模型的 y 轴向上, 而实体贴图按 y 轴向下展开, 因此侧面的 UV 是颠倒的
   return {
     from,
     to,
     faces: {
-      up: face(
-        entityUv(u + d + w, v, u + d + 2 * w, v + d),
-        CHEST_TOP_ROTATION,
-      ),
-      down: face(entityUv(u + d, v, u + d + w, v + d)),
-      south: face(entityUv(u + d, v + d, u + d + w, v + d + h)),
-      west: face(entityUv(u + d + w, v + d, u + 2 * d + w, v + d + h)),
-      north: face(entityUv(u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h)),
-      east: face(entityUv(u, v + d, u + d, v + d + h)),
+      up: face(u + d + w, v + d, u + d + 2 * w, v),
+      down: face(u + d, v, u + d + w, v + d),
+      south: face(u + 2 * d + 2 * w, side + h, u + 2 * d + w, side),
+      west: face(u + d, side + h, u, side),
+      north: face(u + d + w, side + h, u + d, side),
+      east: face(u + 2 * d + w, side + h, u + d + w, side),
     },
   };
 }
