@@ -299,10 +299,10 @@ function planCopperGolemStatue(
   });
 }
 
-export function planIcon(itemId: string): IconSpec | undefined {
+function planIcon(itemId: string): IconSpec | undefined {
   const name = strip(resolveAlias(itemId));
-  const special = planChest(name) ?? planCopperGolemStatue(name)[0]?.spec;
-  if (special) return special;
+  const chest = planChest(name);
+  if (chest) return chest;
   const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
   const ref = pickModel(definition?.model);
   const candidates: ItemModelRef[] = [
@@ -318,4 +318,18 @@ export function planIcon(itemId: string): IconSpec | undefined {
     return { kind: "flat", layers: [{ texture: `item/${name}` }] };
   }
   return undefined;
+}
+
+/** 同一物品可能有多种外观, 第一项为默认外观, 其图标名与物品 ID 一致 */
+export function planIcons(itemId: string): { name: string; spec: IconSpec }[] {
+  const name = strip(itemId);
+  const poses = planCopperGolemStatue(name);
+  if (poses.length > 0) {
+    return poses.map(({ pose, spec }, i) => ({
+      name: i === 0 ? name : `${name}.${pose}`,
+      spec,
+    }));
+  }
+  const spec = planIcon(itemId);
+  return spec ? [{ name, spec }] : [];
 }

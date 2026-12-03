@@ -14,6 +14,8 @@ const props = defineProps<{
   x: number;
   y: number;
   count?: number;
+  /** 轮播时包含物品的所有外观, 而非仅默认外观 */
+  allAppearances?: boolean;
 }>();
 
 const failed = ref(new Set<string>());
@@ -21,19 +23,22 @@ const failed = ref(new Set<string>());
 const candidates = computed(() =>
   props.slot ? slotCandidates(props.slot, props.tags) : [],
 );
+const frames = computed(() =>
+  candidates.value.flatMap((id) => {
+    const icons = props.allAppearances ? props.names.get(id)?.icons : undefined;
+    return (icons ?? [id]).map((icon) => ({ id, icon }));
+  }),
+);
 const current = computed(() =>
-  candidates.value.length > 0
-    ? candidates.value[props.tick % candidates.value.length]
+  frames.value.length > 0
+    ? frames.value[props.tick % frames.value.length]
     : undefined,
 );
 
 const label = computed(() => {
   if (!current.value) return undefined;
-  const name = props.names.get(current.value);
-  return {
-    name: name?.[props.lang] ?? current.value,
-    id: current.value,
-  };
+  const { id } = current.value;
+  return { name: props.names.get(id)?.[props.lang] ?? id, id };
 });
 
 const tag = computed(() =>
@@ -54,12 +59,12 @@ const size = computed(() => 16 * props.scale);
     }"
   >
     <img
-      v-if="!failed.has(current)"
-      :src="iconUrl(current)"
+      v-if="!failed.has(current.icon)"
+      :src="iconUrl(current.icon)"
       :alt="label?.name"
       class="pixelated h-full w-full select-none"
       draggable="false"
-      @error="failed.add(current)"
+      @error="failed.add(current.icon)"
     />
     <div
       v-else

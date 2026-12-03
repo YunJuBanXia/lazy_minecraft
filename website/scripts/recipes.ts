@@ -8,6 +8,7 @@ import type {
 } from "../shared/types";
 import { resolveAlias } from "./aliases";
 import { buildFeatures, featureItems } from "./features";
+import { planIcons } from "./models";
 import { itemTagDir, langDir, recipeDir } from "./paths";
 import type { Source } from "./source";
 
@@ -189,11 +190,15 @@ export function buildVersionData(
       key
     );
   };
-  const items: ItemName[] = [...itemIds].sort().map((id) => ({
-    id,
-    zh: lookup(zh, id),
-    en: lookup(en, id),
-  }));
+  const items: ItemName[] = [...itemIds].sort().map((id) => {
+    const icons = planIcons(id).map((plan) => plan.name);
+    return {
+      id,
+      zh: lookup(zh, id),
+      en: lookup(en, id),
+      ...(icons.length > 1 && { icons }),
+    };
+  });
 
   return { version, recipes, features, items, tags: tagMembers };
 }

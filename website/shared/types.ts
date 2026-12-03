@@ -24,6 +24,8 @@ export interface ItemName {
   id: string;
   zh: string;
   en: string;
+  /** 物品存在多种外观时的全部图标名, 第一项为默认外观 */
+  icons?: string[];
 }
 
 export interface VersionData {

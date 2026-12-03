@@ -5,14 +5,12 @@ import path from "node:path";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import type { IconSpec } from "../shared/icon";
-import { planIcon, textureFile } from "./models";
+import { planIcons, textureFile } from "./models";
 import { assetsDir, generatedDir, websiteDir } from "./paths";
 
 const ICON_SIZE = 128;
 const iconDir = path.join(generatedDir, "icons");
 const manifestFile = path.join(iconDir, "manifest.json");
-
-const idToName = (id: string) => id.replace(/^minecraft:/, "");
 
 function pngSize(file: string): [number, number] {
   const buf = fs.readFileSync(file);
@@ -69,24 +67,22 @@ export async function generateIcons(
   const missing: string[] = [];
   const pending: { name: string; spec: IconSpec; hash: string }[] = [];
   for (const id of itemIds) {
-    const name = idToName(id);
-    const spec = planIcon(id);
-    if (!spec) {
-      missing.push(id);
-      continue;
-    }
-    const hash = createHash("sha1")
-      .update(JSON.stringify([ICON_SIZE, spec]))
-      .digest("hex");
-    const output = path.join(iconDir, `${name}.png`);
-    if (!force && manifest[name] === hash && fs.existsSync(output)) continue;
+    const plans = planIcons(id);
+    if (plans.length === 0) missing.push(id);
+    for (const { name, spec } of plans) {
+      const hash = createHash("sha1")
+        .update(JSON.stringify([ICON_SIZE, spec]))
+        .digest("hex");
+      const output = path.join(iconDir, `${name}.png`);
+      if (!force && manifest[name] === hash && fs.existsSync(output)) continue;
 
-    const source = canCopy(spec);
-    if (source) {
-      fs.copyFileSync(source, output);
-      manifest[name] = hash;
-    } else {
-      pending.push({ name, spec, hash });
+      const source = canCopy(spec);
+      if (source) {
+        fs.copyFileSync(source, output);
+        manifest[name] = hash;
+      } else {
+        pending.push({ name, spec, hash });
+      }
     }
   }
 

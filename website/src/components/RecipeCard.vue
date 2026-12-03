@@ -54,6 +54,7 @@ const title = computed(() => {
           :slot="input.slot"
           :x="input.pos.x"
           :y="input.pos.y"
+          all-appearances
           :scale="scale"
           :tags="tags"
           :names="names"
