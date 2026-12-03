@@ -216,23 +216,40 @@ function planFromModel(modelId: string, tints: number[]): IconSpec | undefined {
   return undefined;
 }
 
-/** 找到物品定义中箱子专用模型使用的实体贴图名 */
-function findChestTexture(node: any): string | undefined {
+/** 找到物品定义中指定类型的专用模型使用的实体贴图名 */
+function findSpecialTexture(node: any, type: string): string | undefined {
   if (!node) return undefined;
-  if (
-    node.type === "minecraft:special" &&
-    node.model?.type === "minecraft:chest"
-  ) {
+  if (node.type === "minecraft:special" && node.model?.type === type) {
     return strip(node.model.texture);
   }
-  return findChestTexture(
+  return findSpecialTexture(
     node.model ?? node.fallback ?? node.on_false ?? node.cases?.[0]?.model,
+    type,
   );
 }
 
+function templateGui(modelId: string): GuiTransform {
+  const gui = flattenModel(modelId)?.gui;
+  return gui
+    ? {
+        rotation: gui.rotation,
+        translation: gui.translation,
+        scale: gui.scale,
+      }
+    : DEFAULT_GUI;
+}
+
 // 实体贴图为 64x64, 面的 UV 以 16 为基准缩放
-const CHEST_UV_SCALE = 16 / 64;
+const ENTITY_UV_SCALE = 16 / 64;
 const CHEST_TOP_ROTATION = 180;
+
+const entityUv = (x1: number, y1: number, x2: number, y2: number) =>
+  [x1, y1, x2, y2].map((n) => n * ENTITY_UV_SCALE) as [
+    number,
+    number,
+    number,
+    number,
+  ];
 
 /** 箱子在原版由实体渲染器绘制, 这里按其模型结构还原为带 UV 的立方体 */
 function chestBox(
@@ -242,13 +259,6 @@ function chestBox(
   [w, h, d]: Vec3,
   texture: string,
 ): ElementSpec {
-  const region = (x1: number, y1: number, x2: number, y2: number) =>
-    [x1, y1, x2, y2].map((n) => n * CHEST_UV_SCALE) as [
-      number,
-      number,
-      number,
-      number,
-    ];
   const face = (uv: [number, number, number, number], rotation?: number) => ({
     texture,
     uv,
@@ -259,24 +269,26 @@ function chestBox(
     from,
     to,
     faces: {
-      up: face(region(u + d + w, v, u + d + 2 * w, v + d), CHEST_TOP_ROTATION),
-      down: face(region(u + d, v, u + d + w, v + d)),
-      south: face(region(u + d, v + d, u + d + w, v + d + h)),
-      west: face(region(u + d + w, v + d, u + 2 * d + w, v + d + h)),
-      north: face(region(u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h)),
-      east: face(region(u, v + d, u + d, v + d + h)),
+      up: face(
+        entityUv(u + d + w, v, u + d + 2 * w, v + d),
+        CHEST_TOP_ROTATION,
+      ),
+      down: face(entityUv(u + d, v, u + d + w, v + d)),
+      south: face(entityUv(u + d, v + d, u + d + w, v + d + h)),
+      west: face(entityUv(u + d + w, v + d, u + 2 * d + w, v + d + h)),
+      north: face(entityUv(u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h)),
+      east: face(entityUv(u, v + d, u + d, v + d + h)),
     },
   };
 }
 
 function planChest(name: string): IconSpec | undefined {
   const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
-  const texture = findChestTexture(definition?.model);
+  const texture = findSpecialTexture(definition?.model, "minecraft:chest");
   if (!texture || !fs.existsSync(textureFile(`entity/chest/${texture}`))) {
     return undefined;
   }
   const entity = `entity/chest/${texture}`;
-  const template = flattenModel("item/template_chest");
   return {
     kind: "model",
     elements: [
@@ -284,13 +296,71 @@ function planChest(name: string): IconSpec | undefined {
       chestBox([1, 9, 1], [15, 14, 15], [0, 0], [14, 5, 14], entity),
       chestBox([7, 7, 15], [9, 11, 16], [0, 0], [2, 4, 1], entity),
     ],
-    gui: template?.gui
-      ? {
-          rotation: template.gui.rotation,
-          translation: template.gui.translation,
-          scale: template.gui.scale,
-        }
-      : DEFAULT_GUI,
+    gui: templateGui("item/template_chest"),
+    flatLight: false,
+    tints: [],
+  };
+}
+
+interface GolemBox {
+  /** 站立姿态下相对模型原点的坐标, 原点在脚底, y 轴向下 */
+  origin: Vec3;
+  size: Vec3;
+  uv: [number, number];
+  /** 各面向外扩张的距离, 用于避免重叠面闪烁 */
+  inflate?: number;
+}
+
+const COPPER_GOLEM_BOXES: GolemBox[] = [
+  { origin: [-4, -11, -3], size: [8, 6, 6], uv: [0, 15] },
+  { origin: [-4, -16, -5], size: [8, 5, 10], uv: [0, 0], inflate: 0.015 },
+  { origin: [-1, -13, -6], size: [2, 3, 2], uv: [56, 0] },
+  { origin: [-1, -20, -1], size: [2, 4, 2], uv: [37, 8], inflate: -0.015 },
+  { origin: [-2, -24, -2], size: [4, 4, 4], uv: [37, 0], inflate: -0.015 },
+  { origin: [-7, -12, -2], size: [3, 10, 4], uv: [36, 16] },
+  { origin: [4, -12, -2], size: [3, 10, 4], uv: [50, 16] },
+  { origin: [-4, -5, -2], size: [4, 5, 4], uv: [0, 27] },
+  { origin: [0, -5, -2], size: [4, 5, 4], uv: [16, 27] },
+];
+
+/**
+ * 原版绘制该物品时只将模型绕 y 轴旋转 180 度并平移 (8, 24, 8), 模型保持倒置,
+ * 由 template_copper_golem_statue 的 display 变换翻正, 因此各面的 UV 也是颠倒的
+ */
+function golemElement(
+  { origin: [x, y, z], size: [w, h, d], uv: [u, v], inflate = 0 }: GolemBox,
+  texture: string,
+): ElementSpec {
+  const face = (x1: number, y1: number, x2: number, y2: number) => ({
+    texture,
+    uv: entityUv(x1, y1, x2, y2),
+  });
+  const side = v + d;
+  return {
+    from: [8 - x - w - inflate, 24 + y - inflate, 8 - z - d - inflate],
+    to: [8 - x + inflate, 24 + y + h + inflate, 8 - z + inflate],
+    faces: {
+      up: face(u + d + 2 * w, v, u + d + w, v + d),
+      down: face(u + d + w, v + d, u + d, v),
+      south: face(u + d + w, side + h, u + d, side),
+      west: face(u + 2 * d + w, side + h, u + d + w, side),
+      north: face(u + 2 * d + 2 * w, side + h, u + 2 * d + w, side),
+      east: face(u + d, side + h, u, side),
+    },
+  };
+}
+
+function planCopperGolemStatue(name: string): IconSpec | undefined {
+  const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
+  const texture = findSpecialTexture(
+    definition?.model,
+    "minecraft:copper_golem_statue",
+  )?.replace(/^textures\/|\.png$/g, "");
+  if (!texture || !fs.existsSync(textureFile(texture))) return undefined;
+  return {
+    kind: "model",
+    elements: COPPER_GOLEM_BOXES.map((box) => golemElement(box, texture)),
+    gui: templateGui("item/template_copper_golem_statue"),
     flatLight: false,
     tints: [],
   };
@@ -298,8 +368,8 @@ function planChest(name: string): IconSpec | undefined {
 
 export function planIcon(itemId: string): IconSpec | undefined {
   const name = strip(resolveAlias(itemId));
-  const chest = planChest(name);
-  if (chest) return chest;
+  const special = planChest(name) ?? planCopperGolemStatue(name);
+  if (special) return special;
   const definition = readJson(path.join(assetsDir, "items", `${name}.json`));
   const ref = pickModel(definition?.model);
   const candidates: ItemModelRef[] = [

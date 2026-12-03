@@ -17,6 +17,7 @@ const JAR_PREFIXES = [
   "assets/minecraft/textures/item/",
   "assets/minecraft/textures/gui/container/",
   "assets/minecraft/textures/entity/chest/",
+  "assets/minecraft/textures/entity/copper_golem/",
   "data/minecraft/tags/item/",
   "data/minecraft/loot_table/",
 ];
@@ -32,10 +33,7 @@ const version = versions[0].id;
 const complete = () =>
   LANGUAGES.every((l) =>
     fs.existsSync(path.join(repoRoot, `assets/minecraft/lang/${l}.json`)),
-  ) &&
-  ["data/minecraft/tags/item", "data/minecraft/loot_table"].every((dir) =>
-    fs.existsSync(path.join(repoRoot, dir)),
-  );
+  ) && JAR_PREFIXES.every((dir) => fs.existsSync(path.join(repoRoot, dir)));
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
